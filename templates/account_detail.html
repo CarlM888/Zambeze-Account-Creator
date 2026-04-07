@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Account Details - Zambeze Account Creator{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5>Account Details</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Account ID:</strong> #{{ account.id }}</p>
+                <p><strong>Email:</strong> {{ account.email }}</p>
+                <p><strong>Status:</strong> 
+                    {% if account.status == 'success' %}
+                        <span class="badge bg-success">{{ account.status }}</span>
+                    {% elif account.status == 'failed' %}
+                        <span class="badge bg-danger">{{ account.status }}</span>
+                    {% else %}
+                        <span class="badge bg-warning">{{ account.status }}</span>
+                    {% endif %}
+                </p>
+                <p><strong>Created:</strong> {{ account.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                {% if account.error_message %}
+                <p><strong>Error:</strong> <span class="text-danger">{{ account.error_message }}</span></p>
+                {% endif %}
+            </div>
+            <div class="col-md-6">
+                {% if account.batch_id %}
+                <p><strong>Batch ID:</strong> <a href="/batch/{{ account.batch_id }}">#{{ account.batch_id }}</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>Activity Logs</h5>
+    </div>
+    <div class="card-body">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.action }}</td>
+                    <td><span class="badge bg-info">{{ log.status }}</span></td>
+                    <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a href="/accounts" class="btn btn-secondary mt-3">Back to Accounts</a>
+{% endblock %}

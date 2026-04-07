@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Zambeze Account Creator{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h4>{{ total }}</h4>
+            <p>Total Accounts</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card success">
+            <h4>{{ success }}</h4>
+            <p>Successful</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card pending">
+            <h4>{{ pending }}</h4>
+            <p>Pending</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card failed">
+            <h4>{{ failed }}</h4>
+            <p>Failed</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Create New Account</h5>
+            </div>
+            <div class="card-body">
+                <form id="create-account-form">
+                    <div class="mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" value="TempPass123!" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Create Batch</h5>
+            </div>
+            <div class="card-body">
+                <form id="create-batch-form">
+                    <div class="mb-3">
+                        <label class="form-label">Email Addresses (one per line)</label>
+                        <textarea class="form-control" id="emails" rows="5" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Batch</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Recent Activity</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Account ID</th>
+                            <th>Action</th>
+                            <th>Status</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent_logs %}
+                        <tr>
+                            <td>#{{ log.account_id }}</td>
+                            <td>{{ log.action }}</td>
+                            <td><span class="badge bg-info">{{ log.status }}</span></td>
+                            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('create-account-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    
+    const response = await fetch('/api/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+    });
+    
+    if (response.ok) {
+        alert('Account created successfully!');
+        location.reload();
+    } else {
+        const error = await response.json();
+        alert('Error: ' + error.error);
+    }
+});
+
+document.getElementById('create-batch-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const emails = document.getElementById('emails').value.split('\n').filter(e => e.trim());
+    
+    const response = await fetch('/api/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails })
+    });
+    
+    if (response.ok) {
+        alert('Batch created successfully!');
+        location.reload();
+    } else {
+        const error = await response.json();
+        alert('Error: ' + error.error);
+    }
+});
+</script>
+{% endblock %}

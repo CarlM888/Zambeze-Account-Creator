@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Accounts - Zambeze Account Creator{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5>All Accounts</h5>
+    </div>
+    <div class="card-body">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in accounts.items %}
+                <tr>
+                    <td>#{{ account.id }}</td>
+                    <td>{{ account.email }}</td>
+                    <td>
+                        {% if account.status == 'success' %}
+                            <span class="badge bg-success">{{ account.status }}</span>
+                        {% elif account.status == 'failed' %}
+                            <span class="badge bg-danger">{{ account.status }}</span>
+                        {% elif account.status == 'pending' %}
+                            <span class="badge bg-warning">{{ account.status }}</span>
+                        {% else %}
+                            <span class="badge bg-info">{{ account.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ account.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>
+                        <a href="/account/{{ account.id }}" class="btn btn-sm btn-info">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Pagination -->
+        <nav>
+            <ul class="pagination">
+                {% if accounts.has_prev %}
+                    <li class="page-item"><a class="page-link" href="?page=1">First</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ accounts.prev_num }}">Previous</a></li>
+                {% endif %}
+                
+                {% for page_num in accounts.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num == accounts.page %}
+                            <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                        {% else %}
+                            <li class="page-item"><a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a></li>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+                
+                {% if accounts.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ accounts.next_num }}">Next</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ accounts.pages }}">Last</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+@echo off
+REM run.bat - Start Zambeze Account Creator
+
+REM Set environment variables
+set FLASK_ENV=development
+set FLASK_APP=app.py
+set SECRET_KEY=your-secret-key-here
+set DATABASE_URL=sqlite:///accounts.db
+set ZAMBEZE_LOGIN_URL=https://login.zambeze.tab.com.au/login
+set ZAMBEZE_API_URL=https://api.zambeze.beta.tab.com.au
+set TEST_EMAIL=your-test-email@gmail.com
+set TEST_EMAIL_PASSWORD=your-app-password
+set HEADLESS_MODE=False
+set CHROME_DRIVER_PATH=chromedriver.exe
+
+REM Activate virtual environment (if using one)
+REM call venv\Scripts\activate.bat
+
+REM Install dependencies if needed
+echo Installing dependencies...
+pip install -r requirements.txt
+
+REM Initialize database
+echo Initializing database...
+python -c "from app import create_app, db; app = create_app(); db.create_all()" 2>nul || echo Database already initialized
+
+REM Run Flask app
+echo Starting Zambeze Account Creator...
+echo Access at http://localhost:5000
+python app.py
+
+pause

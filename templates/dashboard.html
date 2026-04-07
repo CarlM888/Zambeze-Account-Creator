@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Zambeze Account Tool{% endblock %}
+
+{% block content %}
+<div>
+    <h2>Dashboard</h2>
+    <p style="color: #666; margin-bottom: 30px;">Overview of account creation activity</p>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <h4>Total Accounts</h4>
+            <div class="number" data-stat="accounts.total">0</div>
+        </div>
+        <div class="stat-box">
+            <h4>Successful</h4>
+            <div class="number" data-stat="accounts.successful" style="color: #28a745;">0</div>
+        </div>
+        <div class="stat-box">
+            <h4>Pending</h4>
+            <div class="number" data-stat="accounts.pending" style="color: #ffc107;">0</div>
+        </div>
+        <div class="stat-box">
+            <h4>Failed</h4>
+            <div class="number" data-stat="accounts.failed" style="color: #dc3545;">0</div>
+        </div>
+        <div class="stat-box">
+            <h4>Processing</h4>
+            <div class="number" data-stat="accounts.creating" style="color: #17a2b8;">0</div>
+        </div>
+        <div class="stat-box">
+            <h4>Success Rate</h4>
+            <div class="number" data-stat="metrics.success_rate" style="color: #667eea;">0%</div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+        <h3>Quick Actions</h3>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button onclick="createSingleAccount()">➕ Create Account</button>
+            <button onclick="createBatch()" class="btn-secondary">📦 Create Batch</button>
+            <button onclick="processAccounts()" class="btn-success">▶️ Process Pending</button>
+            <button onclick="retryFailed()" class="btn-danger">🔄 Retry Failed</button>
+        </div>
+    </div>
+
+    <!-- Create Account Form -->
+    <div id="create-account-form" style="display: none;">
+        <div class="card">
+            <h3>Create Single Account</h3>
+            <form onsubmit="handleCreateAccount(event)">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="account-email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="account-password" placeholder="MyPassword123!" value="TempPass123!" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit">Create Account</button>
+                    <button type="button" onclick="toggleCreateForm()" class="btn-secondary">Cancel</button>
+                </div>
+            </form>
+            <div id="account-message" style="margin-top: 15px; display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Create Batch Form -->
+    <div id="create-batch-form" style="display: none;">
+        <div class="card">
+            <h3>Create Batch of Accounts</h3>
+            <form onsubmit="handleCreateBatch(event)">
+                <div class="form-group">
+                    <label>Email Addresses (one per line, max 50)</label>
+                    <textarea id="batch-emails" placeholder="user1@example.com&#10;user2@example.com&#10;user3@example.com" rows="10" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Password (optional, default: TempPass123!)</label>
+                    <input type="password" id="batch-password" placeholder="Leave blank to use default">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit">Create Batch</button>
+                    <button type="button" onclick="toggleBatchForm()" class="btn-secondary">Cancel</button>
+                </div>
+            </form>
+            <div id="batch-message" style="margin-top: 15px; display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card">
+        <h3>Recent Activity</h3>
+        <div id="recent-logs" style="max-height: 400px; overflow-y: auto;">
+            <p style="color: #999; text-align: center; padding: 20px;">Loading...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleCreateForm() {
+    document.getElementById('create-account-form').style.display = 
+        document.getElementById('create-account-form').style.display === 'none' ? 'block' : 'none';
+}
+
+function toggleBatchForm() {
+    document.getElementById('create-batch-form').style.display = 
+        document.getElementById('create-batch-form').style.display === 'none' ? 'block' : 'none';
+}
+
+function createSingleAccount() {
+    toggleCreateForm();
+}
+
+function createBatch() {
+    toggleBatchForm();
+}
+
+async function handleCreateAccount(e) {
+    e.preventDefault();
+    const email = document.getElementById('account-email').value;
+    const password = document.getElementById('account-password').value;
+    const msgEl = document.getElementById('account-message');
+
+    try {
+        const res = await fetch('/api/accounts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        msgEl.style.display = 'block';
+        if (data.success) {
+            msgEl.className = 'alert alert-success';
+            msgEl.textContent = `✓ Account created! ID: ${data.id}`;
+            document.getElementById('account-email').value = '';
+            document.getElementById('account-password').value = 'TempPass123!';
+        } else {
+            msgEl.className = 'alert alert-error';
+            msgEl.textContent = `✗ Error: ${data.error}`;
+        }
+        refreshStats();
+    } catch (err) {
+        msgEl.style.display = 'block';
+        msgEl.className = 'alert alert-error';
+        msgEl.textContent = `✗ Error: ${err.message}`;
+    }
+}
+
+async function handleCreateBatch(e) {
+    e.preventDefault();
+    const emails = document.getElementById('batch-emails').value.split('\n').map(e => e.trim()).filter(e => e);
+    const password = document.getElementById('batch-password').value;
+    const msgEl = document.getElementById('batch-message');
+
+    if (emails.length === 0) {
+        msgEl.style.display = 'block';
+        msgEl.className = 'alert alert-error';
+        msgEl.textContent = '✗ Please enter at least one email';
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                emails, 
+                password: password || undefined 
+            })
+        });
+        const data = await res.json();
+
+        msgEl.style.display = 'block';
+        if (data.success) {
+            msgEl.className = 'alert alert-success';
+            msgEl.textContent = `✓ Batch created! ID: ${data.id}, Accounts: ${data.total_accounts}`;
+            document.getElementById('batch-emails').value = '';
+            document.getElementById('batch-password').value = '';
+        } else {
+            msgEl.className = 'alert alert-error';
+            msgEl.textContent = `✗ Error: ${data.error}`;
+        }
+        refreshStats();
+    } catch (err) {
+        msgEl.style.display = 'block';
+        msgEl.className = 'alert alert-error';
+        msgEl.textContent = `✗ Error: ${err.message}`;
+    }
+}
+
+async function processAccounts() {
+    if (!confirm('Process all pending accounts?')) return;
+    
+    try {
+        const res = await fetch('/api/process?batch_size=10', { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+            alert(`✓ Processed ${data.stats.processed} accounts!\n✓ Successful: ${data.stats.successful}\n✗ Failed: ${data.stats.failed}`);
+        } else {
+            alert(`✗ Error: ${data.error}`);
+        }
+        refreshStats();
+    } catch (err) {
+        alert(`✗ Error: ${err.message}`);
+    }
+}
+
+async function retryFailed() {
+    if (!confirm('Retry all failed accounts?')) return;
+    
+    try {
+        const res = await fetch('/api/process/retry-failed?batch_size=10', { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+            alert(`✓ Reset ${data.count} failed accounts to pending`);
+        } else {
+            alert(`✗ Error: ${data.error}`);
+        }
+        refreshStats();
+    } catch (err) {
+        alert(`✗ Error: ${err.message}`);
+    }
+}
+
+async function loadRecentLogs() {
+    try {
+        const res = await fetch('/api/process/logs?limit=10');
+        const data = await res.json();
+        
+        const logsEl = document.getElementById('recent-logs');
+        
+        if (data.success && data.logs.length > 0) {
+            const html = data.logs.map(log => `
+                <div style="padding: 12px; border-bottom: 1px solid #dee2e6;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <strong>${log.action}</strong>
+                        <span class="status-badge status-${log.status}">${log.status}</span>
+                    </div>
+                    <p style="color: #666; margin: 8px 0 0 0; font-size: 12px;">${log.message}</p>
+                    <p style="color: #999; margin: 4px 0 0 0; font-size: 11px;">${new Date(log.timestamp).toLocaleString()}</p>
+                </div>
+            `).join('');
+            logsEl.innerHTML = html;
+        } else {
+            logsEl.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">No activity yet</p>';
+        }
+    } catch (err) {
+        document.getElementById('recent-logs').innerHTML = `<p style="color: red;">Error loading logs: ${err.message}</p>`;
+    }
+}
+
+// Load logs when page loads
+loadRecentLogs();
+setInterval(loadRecentLogs, 10000);
+</script>
+{% endblock %}
